@@ -1,49 +1,119 @@
 # rag-accuracy-research
 
-RAG（Retrieval-Augmented Generation）の**精度向上**に関する技術・設計・論文をまとめるリポジトリ。
+RAG（Retrieval-Augmented Generation）の**精度向上**に関する技術・論文・実装をまとめるリサーチリポジトリ。
 
-「リランキング」だけでなく、その手前にある**ファイル / チャンクの管理方法・データ設計**まで含めて、
-検索精度と回答品質を上げるための知見を体系的に整理することを目的とする。
+「リランキング」のような検索側の話ではなく、その手前にある
+**ドキュメントをどう変換し、どう構造化して貯めるか（Storage / Indexing 設計）**に焦点を当てる。
 
-## スコープ
+調査の進め方・判断基準はすべて **[`docs/00-research-design.md`](docs/00-research-design.md)**（この調査の憲法）に従う。
 
-- **Ingestion / チャンク設計** — ドキュメント分割、チャンクサイズ、オーバーラップ、階層化（親子チャンク）、メタデータ設計
-- **Retrieval** — ベクトル検索、ハイブリッド検索（BM25 + dense）、クエリ変換（HyDE, multi-query, step-back）
-- **Reranking** — cross-encoder、LLM reranker、RRF（Reciprocal Rank Fusion）
-- **File / Knowledge 管理** — ファイル単位の版管理、更新・削除の反映、メタデータによる絞り込み、権限
-- **Evaluation** — retrieval / generation の評価指標（recall@k, MRR, nDCG, faithfulness, answer relevancy）
+---
+
+## 何を調べているか
+
+### スコープ
+
+RAG 精度向上のジャンルを整理した上で、**登録側（index-time）の A3〜A5 に絞る**。
+
+| ジャンル | 扱い |
+|---|---|
+| A1 Parsing（PDF → 構造化） | 対象外（GCP Layout Parser の進化に賭ける） |
+| A2 Chunking（分割設計） | 対象外（同上） |
+| **A3 Indexing / Storage 設計** | **★調査対象** — flat / 親子 / 階層ツリー / graph、複数文書の組織化、更新・削除 |
+| **A4 Metadata 設計・付与** | **★調査対象** — そもそも付けるべきか。付けるなら自動付与できるか |
+| **A5 Embedding / 自動エンリッチ** | **★調査対象** — Contextual Retrieval, Late Chunking 等 |
+| B 系（Query 変換 / Retrieval / Reranking / Generation） | 今回対象外 |
+| C 系（Evaluation / Agentic） | 今回対象外 |
+
+### リサーチクエスチョン
+
+すべての RQ の大前提は「**登録者は一切分類しない**」（人手タグ付け・フォルダ分け・階層指定を
+要求する手法は即不採用）。
+
+| RQ | 問い |
+|---|---|
+| **RQ1** | 文書内階層（Layout Parser 由来）を保存・検索に活用する設計は、フラットと比べどの条件でどれだけ精度が上がるか。pgvector で実装可能か |
+| **RQ2** | 複数文書の**自動構築**の組織化（要約ツリー / グラフ / フラット+メタフィルタ）のうち、人手分類ゼロで構築・更新でき、コストに見合うのはどれか |
+| **RQ3** | メタデータは精度に寄与するか。するならどのフィールドで、完全自動付与できるか（**「付けない」も正当な答え**） |
+| **RQ4** | 埋め込み前の自動エンリッチ（Contextual Retrieval 等）はどれだけ効くか。コストは |
+| **RQ5** | 文書の追加・更新・削除時に、どこまで再インデックスが必要か。運用が破綻しない構成はどれか |
+
+> **「ツリー構造で検索する」は未検証の仮説**であり、採用前提ではない。
+> ツリーもメタデータもグラフも、すべて**未決の候補技術**。何を採用すべきかを調査で判断する。
+
+---
 
 ## ディレクトリ構成
 
 ```
-papers/   論文サーベイ（1論文1ファイル）
-notes/    技術メモ・実験ログ・比較検討
-docs/     設計ドキュメント（アーキテクチャ、データ管理方針）
+docs/
+  00-research-design.md    この調査の憲法（RQ・選定基準・信頼度ティア・足切り・運用ルール）
+  search-log.md            検索ログ・除外記録・shared citations・将来調査
+
+notes/                     ★1ソース1ファイル・完全フラット
+                             論文・技術記事・公式ドキュメントを混在させ、frontmatter の
+                             `type` で区別する（置き場では分けない）
+
+tech/                      ★技術単位の atomic ノート
+                             複数の notes/ からの証拠を1技術に集約する層。
+                             「1ソース1ノート」だけでは統合できないため必須
+
+synthesis/                 ★横断レイヤ（「良いとこどり」の唯一の実行場所）
+  matrix.md                  Synthesis Matrix（行=ソース、列=論点）
+  decision.md                最終設計判断（採用・不採用・根拠ソース・反証条件）
+  proposal-for-srp.md        実プロジェクトへの具体的なスキーマ / 処理フロー提案
+
+templates/
+  source-note.md           ソースノートのひな型
+  tech-note.md             技術ノートのひな型
+
+assets/                    図・スクリーンショット
 ```
 
-## 論文の記録フォーマット
+### 構成の根拠
 
-`papers/` 配下は 1 論文 1 Markdown。テンプレートは以下。
+- **`notes/` はフラット、トピックでフォルダを切らない** — 1 ソースが複数トピックに跨る
+  （RAPTOR は A3 でも A5 でもある）ためフォルダ分けは必ず破綻する。分類は**タグ**で行う
+- **論文と技術記事を分けない** — 公式ブログと査読論文が同じ論点で対決する場面が頻発するため、
+  置き場で分けると横断が阻害される。種別は `type` フィールドで表現する
+- **`tech/` を独立層として必置** — 「RQ に答える単位」はソースではなく**技術**だから
 
-```markdown
-# <論文タイトル>
+---
 
-- **著者 / 年**:
-- **リンク**: (arXiv / DOI)
-- **カテゴリ**: chunking | retrieval | reranking | management | eval
+## 進め方
 
-## 要点（3行）
+| Phase | 内容 | 成果物 |
+|---|---|---|
+| 0 | セットアップ（RQ・基準の確定） | `docs/00-research-design.md` |
+| 1 | 探索＋一次スクリーニング（**大半をここで捨てる**） | `docs/search-log.md`, `notes/*.md` (pass1) |
+| 2 | 精読（**読むたびに `tech/` へ即時集約**） | `notes/*.md` (done), `tech/*.md` |
+| 3 | マトリクス構築（**列方向に読む**） | `synthesis/matrix.md` |
+| 4 | 統合・設計判断 | `synthesis/decision.md` |
+| 5 | 実プロジェクトへの提案 | `synthesis/proposal-for-srp.md` |
 
-## 手法
+**停止基準**: 新しいソースを読んでも matrix に新しい列・対立が増えなくなったら（飽和）打ち切る。精読の上限 15 本。
 
-## RAG精度への効果 / 適用できる場面
+### 「良いとこどり」の落とし穴
 
-## 自分のプロジェクトへの示唆
-```
+> Matrix Method の考案者 Garrard は、この手法を
+> 「**自説を支持する文献だけをつまみ食い（cherry picking）し、反証を無視すること**」を
+> 防ぐために作った。
 
-## サーベイ対象の起点（メモ）
+「良いとこどり」はこの失敗モードと紙一重である。したがって:
 
-- Reranking: cross-encoder, ColBERT / ColBERTv2, RankGPT, RRF
-- Retrieval: HyDE, Self-RAG, RAG-Fusion, Contextual Retrieval (Anthropic)
-- Chunking / management: Late Chunking, Contextual Retrieval, GraphRAG
-- Eval: RAGAS, ARES, BEIR
+- **落としたものも記録する** — 不採用の記録こそが `decision.md` で最も価値を持つ
+- **triangulation 必須** — 設計判断は異なる tier の 2 ソース以上を根拠にする
+- **列方向読みの義務化** — 「ソース X が良かったから X を採る」という行方向の判断を禁止
+- **全部盛り禁止** — 論点ごとにトレードオフを評価した結果でなければならない
+
+詳細は [`docs/00-research-design.md`](docs/00-research-design.md) §5。
+
+---
+
+## ソース索引
+
+`notes/` に貯まったソースの一覧。30 本を超えたら frontmatter からの自動生成に切り替える。
+
+| ソース | type | tier | RQ | status |
+|---|---|---|---|---|
+| （未着手） | | | | |
