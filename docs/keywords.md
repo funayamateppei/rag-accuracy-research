@@ -92,6 +92,62 @@
 
 ---
 
+## 精度の測り方（評価方法論）★調査済み
+
+**→ 結果は [`synthesis/benchmark-cost.md`](../synthesis/benchmark-cost.md) と
+[`tech/rag-evaluation.md`](../tech/rag-evaluation.md) にまとまっている（一次情報 7 本）。**
+以下は、さらに掘る場合の入口。**未調査の節（5. オンライン評価）が残っている。**
+
+### 1. 正解データをどう作るか（ここが一番高い）
+
+| 用語 | 何の話か | 検索語 |
+|---|---|---|
+| **Cranfield パラダイム** | 「クエリ集合 + 正解（適合性判定）+ 指標」で検索を評価する古典的枠組み。**現代の検索評価はほぼこれの子孫** | `cranfield paradigm information retrieval`, `test collection` |
+| **Relevance judgments / qrels** | 「このクエリにこの文書は適合するか」の人手ラベル。**これを作る作業が評価コストの本体** | `relevance judgments`, `qrels`, `TREC assessors` |
+| **Pooling** | 全文書 × 全クエリは判定しきれないので、上位だけを人手判定する手法。**その手抜きが生む偏り**も議論がある | `TREC pooling`, `pool depth bias`, `incomplete judgments` |
+| **Inter-annotator agreement** | 人によって「適合」の判断がズレる問題。**「何をもって正解とするか」が揺れる証拠** | `inter-annotator agreement`, `Cohen's kappa`, `assessor disagreement IR` |
+| **Graded relevance** | 適合/不適合の 2 値ではなく段階評価。nDCG はこれを前提にする | `graded relevance`, `relevance scale` |
+
+### 2. 何を指標にするか
+
+| 用語 | 何を測るか | 検索語 |
+|---|---|---|
+| **Recall@k / Precision@k** | 上位 k 件に正解がどれだけ入ったか | `recall@k`, `precision@k retrieval` |
+| **nDCG@k** | 順位を考慮した適合度。**検索の標準指標** | `nDCG`, `normalized discounted cumulative gain` |
+| **MRR / MAP** | 最初の正解の順位 / 平均適合率 | `mean reciprocal rank`, `mean average precision` |
+| **Faithfulness / Groundedness** | **生成された答えが、取ってきた文書に基づいているか**（幻覚していないか） | `faithfulness RAG`, `groundedness`, `attribution evaluation` |
+| **Context Precision / Context Recall** | 検索した文脈が「必要十分だったか」。RAG 特有の指標 | `context precision recall RAGAS` |
+| **Answer Correctness / Relevance** | 最終回答が正しいか・問いに答えているか | `answer correctness`, `answer relevance` |
+
+### 3. 人手を減らす手段（と、その限界）
+
+| 用語 | 何の話か | 検索語 |
+|---|---|---|
+| **LLM-as-a-judge** | 人手判定を LLM に代行させる。**評価コストを下げる本命だが、バイアスの議論がある** | `LLM-as-a-judge`, `G-Eval`, `judge agreement with human` |
+| **判定バイアス** | LLM 判定の既知の偏り（位置バイアス、冗長な回答を好む、自己生成物を好む） | `position bias LLM judge`, `verbosity bias`, `self-preference bias` |
+| **合成テストセット生成** | 文書から QA ペアを LLM に自動生成させる。**「実際のユーザーの問い方」とは分布が違う**という批判が要注意点 | `synthetic test set generation RAG`, `RAGAS testset generator`, `question generation from documents` |
+| **評価フレームワーク** | 上記を実装したもの | `RAGAS`, `TruLens`, `DeepEval`, `ARES`, `promptfoo`, `Vertex AI Gen AI Evaluation Service`, `LangSmith evaluation` |
+
+### 4. 「N が足りない」を裏づける語（★営業への説明に効く）
+
+| 用語 | 何の話か | 検索語 |
+|---|---|---|
+| **サンプルサイズ設計** | 「何件のクエリを評価すれば、その差が偶然でないと言えるか」 | `sample size determination`, `margin of error proportion`, `statistical power analysis` |
+| **信頼区間 / 有意差** | **少数のクエリで出た「+3pt」は誤差に埋もれる**という話 | `confidence interval retrieval evaluation`, `statistical significance IR`, `paired bootstrap test` |
+| **クエリ数の必要量** | IR 評価に何トピック必要かという古典的議論 | `how many topics are enough IR`, `number of queries reliability`, `Voorhees TREC reliability` |
+| **評価の再現性** | 同じ評価が別の集合で再現するか | `reproducibility information retrieval evaluation` |
+
+### 5. オフラインを作らずに測る道（★1 人開発の現実解として掘る価値あり）
+
+| 用語 | 何の話か | 検索語 |
+|---|---|---|
+| **トレースベース評価** | 実運用のログ（入力 → 出力 → 人手修正）を eval に変える。**まさに [openai-thrive-tax-agent](../notes/provenance-trace/openai-thrive-tax-agent.md) がやっていること** | `trace-based evaluation`, `production traces to evals`, `online evaluation LLM` |
+| **暗黙のフィードバック** | クリック・修正・再検索といった利用者の行動を正解の代理として使う | `implicit feedback retrieval`, `click model`, `user correction as label` |
+| **A/B テスト / インターリービング** | 2 つの検索方式をオンラインで直接比較する。**オフライン正解データが要らない** | `interleaving evaluation`, `online A/B testing search` |
+| **回帰テストとしての eval** | 「精度の絶対値」ではなく「壊れていないこと」を測る発想 | `regression eval LLM`, `golden set regression test` |
+
+---
+
 ## 評価ベンチマーク（数値の出どころとして頻出）
 
 | 名前 | 何か | 検索語 |
@@ -111,16 +167,20 @@
 
 ---
 
-## 補足: 「LLMWiki」について
+## LLM-Wiki（★調査済み → [`tech/llm-wiki.md`](../tech/llm-wiki.md)）
 
-`LLMWiki` は検索してもこの分野で確立した技術名としては出てこない可能性が高い。
-狙いが「**LLM に文書群を自動で Wiki 化させ、そのリンク構造・階層を検索に使う**」であれば、
-近い語は以下。
+「LLMWiki」の正体は **Karpathy の LLM-wiki パターン**だった。**ソース 3 本を読了済み。**
 
-- `Wiki-style knowledge base generation LLM`
+| 技術名 | 何をするものか | 検索語 |
+|---|---|---|
+| **LLM-Wiki** | LLM が相互リンクされた Markdown の wiki を逐次構築・保守し、index から辿って読む | `karpathy llm wiki`, `agent-maintained knowledge base` |
+| **Open Knowledge Format (OKF)** | 上記を仕様化した Google Cloud のオープン形式（YAML frontmatter + Markdown） | `open knowledge format`, `OKF bundle`, `knowledge-catalog` |
+| **Agent Skills / SKILL.md** | 知識をファイルに外出しし、必要時のみ読む（progressive disclosure） | `agentskills.io`, `SKILL.md`, `progressive disclosure agent` |
+| **qmd** | Karpathy が「wiki が大きくなったら使え」と挙げた Markdown 用ローカル検索（BM25 + ベクトル + LLM リランク、MCP 対応） | `qmd markdown search`, `tobi/qmd` |
+| **Memex** | このパターンの思想的祖先（Vannevar Bush, 1945） | `memex vannevar bush`, `associative trails` |
+
+**まだ裏が取れていない語**（3 ソースとも定量評価が無いため、精度の証拠を別系統から探す必要がある）:
+
 - `automatic knowledge base construction (AKBC)`
 - `entity-centric knowledge organization`
-- **GraphRAG のコミュニティ要約** — 実質「自動生成された Wiki の目次」に近い構造を作る
-- **RAPTOR の要約ツリー** — 同上（階層目次を自動生成する）
-
-正確な出典を持っているなら、記事を投げてもらえれば `notes/` にまとめる。
+- `LLM-generated summary index vs vector retrieval`（**index 方式 vs ベクトル検索の精度比較**）
