@@ -62,19 +62,24 @@ Claude は採否の判断をしない。詳細は [`docs/00-scope.md`](docs/00-s
 
 ```
 docs/
-  00-scope.md              役割分担・達成条件・スコープ・ソースのティア
+  00-scope.md              役割分担・達成条件・前提・スコープ・ソースのティア
   keywords.md              ★検索ワード・技術名の見取り図（掘る入口）
   search-log.md            読んだ / 見送った記録・将来調査
 
-notes/                     ★1ソース1ファイル・完全フラット
-                             論文・技術記事・公式ドキュメントを混在させ、frontmatter の
-                             `type` で区別する（置き場では分けない）
+notes/<手法>/<ソース>.md   ★1ソース1ファイル。手法ごとにディレクトリを切る
+  llm-wiki/
+    karpathy-llm-wiki.md
+    okf-open-knowledge-format.md
+  agent-skills/
+    adk-skills.md
 
-tech/                      ★技術単位の atomic ノート
-                             複数の notes/ からの証拠を1技術に集約する層
+tech/<手法>.md             ★手法単位の集約ノート
+  llm-wiki.md                複数ソースの証拠を1手法にまとめ、列方向に読める形にする
+  agent-skills.md
 
 synthesis/
   matrix.md                手法 × 論点の比較表（判断ではなく一覧）
+  benchmark-cost.md        ★「ベンチマークが欲しい」と言われたときに何が必要か（出典つき・図あり）
 
 templates/
   source-note.md           ソースノートのひな型
@@ -83,11 +88,12 @@ templates/
 assets/                    図・スクリーンショット
 ```
 
-- **`notes/` はフラット、トピックでフォルダを切らない** — 1 ソースが複数トピックに跨る
-  （RAPTOR は A3 でも A5 でもある）ためフォルダ分けは破綻する。分類は**タグ**で行う
+- **手法ごとにディレクトリを切る。** `notes/<手法>/` にソース、`tech/<手法>.md` に集約
+- **1 ソースが複数手法にまたがる場合は、主たる手法のディレクトリに 1 つだけ置く。**
+  他の手法からは**リンクで参照**する（複製しない）
 - **論文と技術記事を分けない** — 公式ブログと査読論文が同じ論点で対決する場面が頻発するため。
-  種別は `type` フィールドで表現する
-- **`tech/` を独立層として必置** — 集約の単位はソースではなく**技術**だから
+  種別は frontmatter の `type` で表現する
+- **`tech/` が集約層** — 「何が言えて、何が言えていないか」は手法単位でしか見えないため
 
 ---
 
@@ -103,8 +109,16 @@ assets/                    図・スクリーンショット
 
 ## ソース索引
 
-`notes/` に貯まったソースの一覧。30 本を超えたら frontmatter からの自動生成に切り替える。
-
-| ソース | type | tier | 達成条件 | status |
-|---|---|---|---|---|
-| （未着手） | | | | |
+| 手法 | ソース | type | tier | 達成条件 | status |
+|---|---|---|---|---|---|
+| [llm-wiki](tech/llm-wiki.md) | [LLM Wiki（Karpathy, gist）](notes/llm-wiki/karpathy-llm-wiki.md) | blog | B | 1,2,3 | done |
+| [llm-wiki](tech/llm-wiki.md) | [Open Knowledge Format（Google Cloud）](notes/llm-wiki/okf-open-knowledge-format.md) | doc | B+ | 1,2,3 | done |
+| [agent-skills](tech/agent-skills.md) | [ADK Agents with Skills（Google）](notes/agent-skills/adk-skills.md) | blog | B+ | 1 | done |
+| [provenance-trace](tech/provenance-trace.md) | [自己改善型の税務エージェント（OpenAI × Thrive）](notes/provenance-trace/openai-thrive-tax-agent.md) | blog | B | 2,3 | done |
+| [rag-evaluation](tech/rag-evaluation.md) | [Don't Use LLMs to Make Relevance Judgments（Soboroff, NIST）](notes/rag-evaluation/soboroff-dont-use-llms.md) | paper | A | 3 | done |
+| [rag-evaluation](tech/rag-evaluation.md) | [Evaluating Evaluation Measure Stability（Buckley & Voorhees, SIGIR 2000）](notes/rag-evaluation/buckley-voorhees-stability.md) | paper | A | 3 | pass1 |
+| [rag-evaluation](tech/rag-evaluation.md) | [Judging LLM-as-a-Judge（MT-Bench, NeurIPS 2023）](notes/rag-evaluation/mt-bench-llm-judge.md) | paper | A | 3 | done |
+| [rag-evaluation](tech/rag-evaluation.md) | [LLMs can Accurately Predict Searcher Preferences（Microsoft）](notes/rag-evaluation/thomas-llm-relevance.md) | preprint | A- | 3 | done |
+| [rag-evaluation](tech/rag-evaluation.md) | [RAGAS（EACL 2024）](notes/rag-evaluation/ragas.md) | paper | A | 3 | done |
+| [rag-evaluation](tech/rag-evaluation.md) | [ARES（NAACL 2024）](notes/rag-evaluation/ares.md) | paper | A | 3 | done |
+| [rag-evaluation](tech/rag-evaluation.md) | [Create strong empirical evaluations（Anthropic 公式）](notes/rag-evaluation/anthropic-eval-docs.md) | doc | B+ | 3 | done |
