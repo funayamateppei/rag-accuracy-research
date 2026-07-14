@@ -6,6 +6,8 @@
 - **最終更新**: 2026-07-14
 - 各項目は「技術名 — 1 行説明 — 検索に使える語」の形。**数値は書かない**
   （効果量は記事を読んでから `notes/` に出典つきで書く）
+- **前提**: PDF の解析・分割は **GCP Document AI Layout Parser** に任せる（自前でやらない）。
+  検索側は **ADK による Agentic RAG**。よって「よりよい chunking / parsing 手法」の語は載せない
 
 ---
 
@@ -17,7 +19,7 @@
 | **Auto-Merging Retrieval** | 同じ親の子チャンクが多数ヒットしたら親にまとめて昇格させる | `auto-merging retriever`, `hierarchical node parser` |
 | **Small-to-Big Retrieval** | 検索単位と生成単位を分ける考え方の総称 | `small-to-big retrieval`, `decoupling chunks for retrieval and synthesis` |
 | **Sentence Window Retrieval** | 文単位で検索し、前後 N 文を付けて返す | `sentence window retrieval` |
-| **Document Hierarchy / Section Path** | 見出し階層（1 章 > 1.2 節）をチャンクに持たせる | `section path`, `heading hierarchy RAG`, `structure-aware chunking` |
+| **Document Hierarchy / Section Path** | 見出し階層（1 章 > 1.2 節）をチャンクに持たせる（Layout Parser の出力を捨てずに保存する） | `section path`, `heading hierarchy RAG`, `structure-aware indexing` |
 | **Hierarchical Indices** | 要約層と原文層の 2 段構えで、要約層から原文層に降りる | `hierarchical index RAG`, `multi-level index` |
 
 ## A3-2. 複数文書をまたぐ組織化（ツリー / グラフ）
@@ -61,6 +63,34 @@
 | **Proposition / Dense X Retrieval** | 文を独立した命題（proposition）に分解して検索単位にする | `dense x retrieval`, `propositionizer`, `proposition-based retrieval` |
 | **HyDE** | 仮想の回答文を生成してそれで検索する（※クエリ側なのでスコープ外寄り） | `HyDE hypothetical document embeddings` |
 | **Summary-Augmented Chunk** | チャンクに要約やタイトルを付けて埋め込む | `summary augmented chunk`, `title prepending` |
+
+## Agentic RAG（検索側の前提。索引側に何を要求するかを見るため）
+
+検索側は **ADK（Google Agent Development Kit）で組んだエージェント**である前提。
+エージェントが「どう探すか」は、索引側が「何をツールとして出せるか」と表裏なので、この列も掘る。
+
+| 技術名 | 何をするものか | 検索語 |
+|---|---|---|
+| **Agentic RAG** | エージェントが検索ツールを自律的に複数回呼び、結果を見て次の検索を決める | `agentic RAG`, `agentic retrieval survey` |
+| **Google ADK** | Google のエージェント開発フレームワーク。ツール定義・マルチエージェント | `google agent development kit`, `ADK tools`, `ADK RAG` |
+| **Vertex AI RAG Engine / Search** | GCP のマネージド RAG。ADK から呼ぶツールになりうる | `vertex ai rag engine`, `vertex ai search grounding` |
+| **ReAct** | 思考と行動（ツール呼び出し）を交互に回す古典的ループ | `ReAct reasoning acting` |
+| **Self-RAG** | 検索するか否か・検索結果を使うか否かをモデル自身が判定する | `Self-RAG`, `reflection token retrieval` |
+| **Corrective RAG (CRAG)** | 検索結果の質を評価し、悪ければ再検索・Web 検索に切り替える | `corrective RAG`, `CRAG retrieval evaluator` |
+| **Adaptive RAG** | クエリの難易度で検索戦略（無検索 / 単発 / 多段）を切り替える | `adaptive RAG query complexity` |
+| **Query Decomposition / Sub-question** | 複雑な質問を小問に割り、それぞれ検索する | `query decomposition RAG`, `sub-question query engine` |
+| **Router / Tool Selection** | 複数の索引・ツールから適切なものをエージェントが選ぶ | `router retriever`, `tool selection RAG` |
+| **Retrieval as Tools（索引の露出設計）** | 索引を「検索 / 目次一覧 / 節の展開 / 隣接取得」等の関数としてエージェントに渡す設計 | `retrieval tools for agents`, `tool design RAG`, `MCP retrieval server` |
+| **Multi-hop / Iterative Retrieval** | 検索 → 読解 → 再検索を繰り返して多段の答えに到達する | `iterative retrieval`, `IRCoT`, `multi-hop retrieval` |
+
+**この列を掘るときの論点**（判断はしない。両論あることを記録するための軸）:
+
+- 索引に**構造を持たせる**（RAPTOR の要約ツリー等）のと、エージェントが**多段で掘る**のは、
+  どちらも「階層をたどる」を実現しうる。**どちらに寄せるか**は文献で意見が割れる論点
+- エージェントが探索する分、**クエリ時の LLM 呼び出し回数とレイテンシ**が増える
+  （索引側に前もって作り込むとインジェスト時コストに移る）
+
+---
 
 ## 評価ベンチマーク（数値の出どころとして頻出）
 
