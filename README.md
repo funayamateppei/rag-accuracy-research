@@ -63,6 +63,7 @@ Claude は採否の判断をしない。詳細は [`docs/00-scope.md`](docs/00-s
 ```
 docs/
   00-scope.md              役割分担・達成条件・前提・スコープ・ソースのティア
+  glossary.md              ★用語集（RAPTOR とは何か等。ざっくり版）
   keywords.md              ★検索ワード・技術名の見取り図（掘る入口）
   search-log.md            読んだ / 見送った記録・将来調査
 
@@ -122,3 +123,10 @@ assets/                    図・スクリーンショット
 | [rag-evaluation](tech/rag-evaluation.md) | [RAGAS（EACL 2024）](notes/rag-evaluation/ragas.md) | paper | A | 3 | done |
 | [rag-evaluation](tech/rag-evaluation.md) | [ARES（NAACL 2024）](notes/rag-evaluation/ares.md) | paper | A | 3 | done |
 | [rag-evaluation](tech/rag-evaluation.md) | [Create strong empirical evaluations（Anthropic 公式）](notes/rag-evaluation/anthropic-eval-docs.md) | doc | B+ | 3 | done |
+| [summary-tree](tech/summary-tree.md) | [RAPTOR（ICLR 2024）](notes/summary-tree/raptor.md) | paper | A | 2,3 | done |
+| [contextual-enrichment](tech/contextual-enrichment.md) | [Contextual Retrieval（Anthropic 公式）](notes/contextual-enrichment/anthropic-contextual-retrieval.md) | doc | B+ | 2,3 | done |
+| [contextual-enrichment](tech/contextual-enrichment.md) | [Late Chunking（Jina AI）](notes/contextual-enrichment/late-chunking.md) | preprint | A- | 3 | done |
+| [chunk-granularity](tech/chunk-granularity.md) | [Dense X Retrieval（EMNLP 2024）](notes/chunk-granularity/dense-x-retrieval.md) | paper | A | 3 | done |
+| [chunk-granularity](tech/chunk-granularity.md) | [Auto Merging Retriever（LlamaIndex 公式）](notes/chunk-granularity/llamaindex-auto-merging.md) | doc | B+ | 3 | done |
+| [incremental-update](tech/incremental-update.md) | [pgvector 公式 README](notes/incremental-update/pgvector-index.md) | doc | B+ | 3 | done |
+| [japanese-eval](tech/japanese-eval.md) | [JMTEB / JQaRA](notes/japanese-eval/jmteb-jqara.md) | doc | B+ | 3 | done |
